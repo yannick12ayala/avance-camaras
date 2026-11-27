@@ -162,39 +162,36 @@ function animateRingIn(r){
   requestAnimationFrame(step);
 }
 
-// Panamericana (hidden inicialmente)
-const panaLayers=[];
+// Panamericana VISIBLE desde el inicio
 PANA.forEach(ln=>{
   const latlngs = ln.map(p=>[p[1],p[0]]);
-  const halo=L.polyline(latlngs,{color:'#000',weight:7,opacity:0,interactive:false,lineCap:'round',pane:'panaPane'}).addTo(map);
-  const line=L.polyline(latlngs,{color:'#e83030',weight:4.5,opacity:0,interactive:false,lineCap:'round',pane:'panaPane'}).addTo(map);
-  [halo,line].forEach(l=>{ if(l._path){ l._path.style.transition='opacity 1.3s ease-out'; } });
-  panaLayers.push({halo,line});
+  L.polyline(latlngs,{color:'#000',weight:7,opacity:.48,interactive:false,lineCap:'round',pane:'panaPane'}).addTo(map);
+  L.polyline(latlngs,{color:'#e83030',weight:4.5,opacity:1,interactive:false,lineCap:'round',pane:'panaPane'}).addTo(map);
 });
-function animatePana(){
-  panaLayers.forEach(p=>{
-    if(p.halo._path) p.halo._path.style.transition='opacity 1.3s ease-out';
-    if(p.line._path) p.line._path.style.transition='opacity 1.3s ease-out';
-    p.halo.setStyle({opacity:.48});
-    p.line.setStyle({opacity:1});
-  });
-}
 
-// Secuencia principal
+// Secuencia principal: los circulos aparecen INTERCALADOS con los puntos
 async function runTimeline(){
   clearTimers(); appear.fill(-1); revealed=0; paint();
-  // Pre-crear los anillos (invisibles)
-  const r0 = addRing(a0.lat,a0.lon,a0.r,'#4f85ff',6);    // más grueso
-  const rs = ANILLOS.anillos.map(a=>addRing(a.lat,a.lon,a.r,'#e83030',4.5)); // más grueso
+  // Pre-crear referencias de anillos (se instancian al animarlos)
+  const r0 = addRing(a0.lat,a0.lon,a0.r,'#4f85ff',6);
+  const rs = ANILLOS.anillos.map(a=>addRing(a.lat,a.lon,a.r,'#e83030',4.5));
 
-  await sleep(1500);
+  await sleep(1200);
 
-  // 1) Aparecen TODOS los puntos juntos (sin fases) + porticos LPR al mismo tiempo
+  // Preparar momentos en los que van apareciendo los circulos durante los puntos
   const totalBatches = 140;
   const batch = Math.max(1, Math.floor(N/totalBatches));
-  // Programar porticos para aparecer durante la misma animación (a la mitad del proceso)
+  // Programar porticos a la mitad
   setTimeout(showPorticos, (totalBatches/2) * 70);
+  // Programar la aparicion de cada circulo durante la animacion
+  const ringsOrder = [r0, ...rs]; // azul primero, despues 8 rojos
+  const ringDelayMs = (totalBatches * 70) / (ringsOrder.length + 1); // reparto uniforme
+  ringsOrder.forEach((r,idx)=>{
+    const when = Math.round( (idx+1) * ringDelayMs );
+    timers.push(setTimeout(()=> animateRingIn(r), when));
+  });
 
+  // Loop de aparicion de puntos
   for(let j=0;j<N;j+=batch){
     const endB=Math.min(N,j+batch);
     for(let k=j;k<endB;k++){ appear[k]=performance.now(); revealed=k+1; }
@@ -202,21 +199,8 @@ async function runTimeline(){
     await sleep(70);
   }
   showPorticos();  // garantía
-  await sleep(1500);
-
-  // 2) Aparece la Panamericana (animación similar a los puntos: fade in gradual)
-  animatePana();
-  await sleep(2200);
-
-  // 3) Aparece el anillo 0 (azul) - más rápido
-  animateRingIn(r0);
-  await sleep(750);
-
-  // 4) Aparecen los anillos 1-8 uno por uno - más rápido
-  for(let i=0;i<rs.length;i++){
-    animateRingIn(rs[i]);
-    await sleep(400);
-  }
+  // garantizar que todos los circulos esten visibles al final
+  ringsOrder.forEach(r=>{ if(!r.line){ animateRingIn(r); } });
 }
 setTimeout(runTimeline, 400);
 </script>
