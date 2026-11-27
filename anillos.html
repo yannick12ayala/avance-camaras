@@ -129,18 +129,37 @@ map.getPane('panaPane').style.pointerEvents='none';
 
 const ringLayers=[];
 function addRing(lat,lon,radius,color,width){
-  const halo = L.circle([lat,lon],{radius:radius,color:'#000',weight:width+3,opacity:0,fill:false,interactive:false,pane:'ringsPane'}).addTo(map);
-  const line = L.circle([lat,lon],{radius:radius,color:color,weight:width,opacity:0,fill:false,interactive:false,pane:'ringsPane'}).addTo(map);
-  // asegurar transición CSS
-  [halo,line].forEach(l=>{ if(l._path){ l._path.style.transition='opacity 1s ease-out'; } });
-  ringLayers.push({halo,line,color,width});
-  return {halo,line};
+  // guardamos los datos y creamos el layer cuando corresponda animar
+  const data={lat,lon,radius,color,width,halo:null,line:null};
+  ringLayers.push(data);
+  return data;
 }
 function animateRingIn(r){
-  // usar setStyle de Leaflet (más confiable) + transición CSS
-  [r.halo._path, r.line._path].forEach(p=>{ if(p) p.style.transition='opacity 1s ease-out'; });
-  r.halo.setStyle({opacity:.42});
-  r.line.setStyle({opacity:.95});
+  // Animación tipo "radar": arranca con radio pequeño, crece hasta el radio final mientras aparece
+  const DUR = 650; // ms (más rápido)
+  const startR = r.radius * 0.25;
+  // crear los circulos con radio inicial pequeño
+  r.halo = L.circle([r.lat,r.lon],{radius:startR,color:'#000',weight:r.width+4,opacity:0,fill:false,interactive:false,pane:'ringsPane'}).addTo(map);
+  r.line = L.circle([r.lat,r.lon],{radius:startR,color:r.color,weight:r.width+1.5,opacity:0,fill:false,interactive:false,pane:'ringsPane'}).addTo(map);
+  const t0 = performance.now();
+  function step(){
+    const t = Math.min(1,(performance.now()-t0)/DUR);
+    // easing out cubic
+    const e = 1 - Math.pow(1-t,3);
+    const curR = startR + (r.radius - startR) * e;
+    // opacidad: pico suave (sin parpadeo); mantener al final
+    const op = Math.min(1, e*1.2);
+    r.halo.setRadius(curR); r.line.setRadius(curR);
+    r.halo.setStyle({opacity: op*0.55});
+    r.line.setStyle({opacity: op*1.0});
+    if(t < 1) requestAnimationFrame(step);
+    else {
+      // dejar visible brillando un instante
+      r.halo.setStyle({opacity:0.55});
+      r.line.setStyle({opacity:1.0});
+    }
+  }
+  requestAnimationFrame(step);
 }
 
 // Panamericana (hidden inicialmente)
@@ -165,8 +184,8 @@ function animatePana(){
 async function runTimeline(){
   clearTimers(); appear.fill(-1); revealed=0; paint();
   // Pre-crear los anillos (invisibles)
-  const r0 = addRing(a0.lat,a0.lon,a0.r,'#4f85ff',4.5);
-  const rs = ANILLOS.anillos.map(a=>addRing(a.lat,a.lon,a.r,'#e83030',3.2));
+  const r0 = addRing(a0.lat,a0.lon,a0.r,'#4f85ff',6);    // más grueso
+  const rs = ANILLOS.anillos.map(a=>addRing(a.lat,a.lon,a.r,'#e83030',4.5)); // más grueso
 
   await sleep(1500);
 
@@ -189,14 +208,14 @@ async function runTimeline(){
   animatePana();
   await sleep(2200);
 
-  // 3) Aparece el anillo 0 (azul)
+  // 3) Aparece el anillo 0 (azul) - más rápido
   animateRingIn(r0);
-  await sleep(1400);
+  await sleep(750);
 
-  // 4) Aparecen los anillos 1-8 uno por uno
+  // 4) Aparecen los anillos 1-8 uno por uno - más rápido
   for(let i=0;i<rs.length;i++){
     animateRingIn(rs[i]);
-    await sleep(800);
+    await sleep(400);
   }
 }
 setTimeout(runTimeline, 400);
