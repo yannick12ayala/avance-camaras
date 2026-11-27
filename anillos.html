@@ -20,7 +20,7 @@
   #refs .row{display:flex;align-items:center;gap:14px;padding:5px 0;font-size:14px;font-style:italic;color:#e8edf5}
   #refs .ic{width:54px;display:flex;justify-content:center;flex:none}
   #refs .pana{width:50px;height:3px;background:#e83030;border-radius:2px;box-shadow:0 0 6px rgba(232,48,48,.5)}
-  #refs .cam{width:9px;height:9px;border-radius:50%;background:#FFD23F;box-shadow:0 0 6px rgba(255,210,63,.5)}
+  #refs .cam{width:9px;height:9px;border-radius:50%;background:#ffffff;box-shadow:0 0 6px rgba(255,255,255,.6)}
   #refs .r0{width:28px;height:28px;border-radius:50%;border:3.5px solid #4f85ff;background:transparent;box-shadow:0 0 10px rgba(79,133,255,.4)}
   #refs .r8{width:28px;height:28px;border-radius:50%;border:3.5px solid #e83030;background:transparent;box-shadow:0 0 10px rgba(232,48,48,.3)}
   .locLbl{background:transparent!important;border:none!important;box-shadow:none!important;color:#fff!important;font-size:12px!important;font-weight:700!important;letter-spacing:.4px;text-shadow:0 0 5px #000,0 1px 3px #000!important}
@@ -55,7 +55,7 @@ const PANA = [[[-59.0317285,-34.3911896],[-59.0307637,-34.3911668],[-59.03029,-3
 const ANILLOS = {"anillo0":{"name":"Pilar (general)","lat":-34.465,"lon":-58.9,"r":15000},"anillos":[{"name":"Pilar","lat":-34.4571,"lon":-58.9142,"r":2600},{"name":"Del Viso","lat":-34.4497,"lon":-58.8026,"r":2400},{"name":"Derqui","lat":-34.4928,"lon":-58.8387,"r":2600},{"name":"Villa Rosa","lat":-34.4166,"lon":-58.8728,"r":2500},{"name":"M. Alberti","lat":-34.4563,"lon":-58.7753,"r":2000},{"name":"Champagnat","lat":-34.4461,"lon":-58.9127,"r":1800},{"name":"La Lonja","lat":-34.4508,"lon":-58.8395,"r":1800},{"name":"Fatima","lat":-34.4348,"lon":-58.9899,"r":2200}]};
 const PORTICOS = [[-58.9681922476427,-34.4349770459329,1],[-58.9781601849612,-34.444314191746,2],[-58.8324413497663,-34.4997070734373,3],[-58.8908585186692,-34.4903721615953,4],[-58.9074212370082,-34.4518371549482,5],[-58.8680947398612,-34.4541132649013,6],[-58.749437868756,-34.4488358133823,7],[-58.8489815632884,-34.4110175903691,8],[-58.7769054280636,-34.4210258845373,9],[-58.7835031286247,-34.4420679844276,10],[-58.9020931043094,-34.4563278472172,11],[-58.8363830467432,-34.3913772010888,12],[-58.8291314667628,-34.4360637202031,13],[-58.8345792434343,-34.4411869771751,14],[-58.8253435453448,-34.4519193502958,15],[-58.7859006685258,-34.4755594720635,16],[-58.8082825303916,-34.4597931627502,17],[-58.8575882622739,-34.4415043858525,18],[-58.8708828651474,-34.4461831610412,19],[-58.9149020721739,-34.4659023943489,20],[-58.9192454126138,-34.4714025816275,21],[-58.9601580505975,-34.5111628043599,22],[-58.9264291963577,-34.5178460898374,23],[-58.9433304576541,-34.4599362492958,24],[-58.9176090067168,-34.4502554321565,25],[-58.747709619181,-34.4479019652235,26],[-58.7430544027055,-34.44912930737,31],[-58.8390383201458,-34.4895607024249,32],[-58.8054903903572,-34.4381293930884,33],[-58.9374917430966,-34.4551201243674,34],[-58.8967485919348,-34.4493441518399,35]];
 
-const CAM_COLOR = '#FFD23F';  // UN SOLO COLOR para todos los puntos
+const CAM_COLOR = '#ffffff';  // BLANCO para todos los puntos
 const CAMS=[1220,311,590,276];
 let pts = PTS.filter(p=>p[1]<-34.2&&p[1]>-34.7&&p[0]<-58.6&&p[0]>-59.5);
 pts.sort((a,b)=>a[2]-b[2]);
@@ -75,10 +75,12 @@ L.geoJSON(LOCS,{style:f=>({color:f.properties.color,weight:2,opacity:.9,fillColo
 L.geoJSON(PILAR,{style:{color:'#6fe3ff',weight:2.5,fill:false,opacity:.95,interactive:false}}).addTo(map);
 LOCS.features.forEach(f=>{ L.marker([f.properties.cy,f.properties.cx],{opacity:0,interactive:false}).addTo(map).bindTooltip(f.properties.name.toUpperCase(),{permanent:true,direction:'center',className:'locLbl'}); });
 
-// Porticos siempre visibles
-const PORT_SVG = '<svg width="24" height="20" viewBox="0 0 26 20" style="filter:drop-shadow(0 0 3px rgba(0,0,0,.85))"><rect x="2" y="2" width="22" height="4" fill="none" stroke="#4fd3ff" stroke-width="2.2"/><line x1="4" y1="6" x2="4" y2="18" stroke="#4fd3ff" stroke-width="2.2"/><line x1="22" y1="6" x2="22" y2="18" stroke="#4fd3ff" stroke-width="2.2"/></svg>';
-const portIcon=L.divIcon({html:PORT_SVG, className:'', iconSize:[24,20], iconAnchor:[12,10]});
-PORTICOS.forEach(p=>{ L.marker([p[1],p[0]],{icon:portIcon,interactive:false}).addTo(map); });
+// Porticos - preparados pero aparecen animados
+const PORT_SVG_ANIM = '<svg width="24" height="20" viewBox="0 0 26 20" style="filter:drop-shadow(0 0 3px rgba(0,0,0,.85));opacity:0;transition:opacity .8s ease-out" class="portSvg"><rect x="2" y="2" width="22" height="4" fill="none" stroke="#4fd3ff" stroke-width="2.2"/><line x1="4" y1="6" x2="4" y2="18" stroke="#4fd3ff" stroke-width="2.2"/><line x1="22" y1="6" x2="22" y2="18" stroke="#4fd3ff" stroke-width="2.2"/></svg>';
+const portIcon=L.divIcon({html:PORT_SVG_ANIM, className:'', iconSize:[24,20], iconAnchor:[12,10]});
+const portMarkers=[];
+PORTICOS.forEach(p=>{ portMarkers.push(L.marker([p[1],p[0]],{icon:portIcon,interactive:false}).addTo(map)); });
+function showPorticos(){ document.querySelectorAll('.portSvg').forEach(el=>{ el.style.opacity='1'; }); }
 
 // Encuadre justo (incluye anillo 0)
 const a0 = ANILLOS.anillo0;
@@ -129,19 +131,16 @@ const ringLayers=[];
 function addRing(lat,lon,radius,color,width){
   const halo = L.circle([lat,lon],{radius:radius,color:'#000',weight:width+3,opacity:0,fill:false,interactive:false,pane:'ringsPane'}).addTo(map);
   const line = L.circle([lat,lon],{radius:radius,color:color,weight:width,opacity:0,fill:false,interactive:false,pane:'ringsPane'}).addTo(map);
+  // asegurar transición CSS
+  [halo,line].forEach(l=>{ if(l._path){ l._path.style.transition='opacity 1s ease-out'; } });
   ringLayers.push({halo,line,color,width});
   return {halo,line};
 }
 function animateRingIn(r){
-  // fade-in animado usando transiciones CSS en el path SVG
-  const halo = r.halo._path, line = r.line._path;
-  if(!halo || !line) return;
-  halo.style.transition='opacity 1s ease-out, stroke-width 1s ease-out';
-  line.style.transition='opacity 1s ease-out, stroke-width 1s ease-out';
-  requestAnimationFrame(()=>{
-    halo.style.opacity='.4'; halo.style.strokeWidth=(r.width+3)+'px';
-    line.style.opacity='.95'; line.style.strokeWidth=r.width+'px';
-  });
+  // usar setStyle de Leaflet (más confiable) + transición CSS
+  [r.halo._path, r.line._path].forEach(p=>{ if(p) p.style.transition='opacity 1s ease-out'; });
+  r.halo.setStyle({opacity:.42});
+  r.line.setStyle({opacity:.95});
 }
 
 // Panamericana (hidden inicialmente)
@@ -150,12 +149,15 @@ PANA.forEach(ln=>{
   const latlngs = ln.map(p=>[p[1],p[0]]);
   const halo=L.polyline(latlngs,{color:'#000',weight:7,opacity:0,interactive:false,lineCap:'round',pane:'panaPane'}).addTo(map);
   const line=L.polyline(latlngs,{color:'#e83030',weight:4.5,opacity:0,interactive:false,lineCap:'round',pane:'panaPane'}).addTo(map);
+  [halo,line].forEach(l=>{ if(l._path){ l._path.style.transition='opacity 1.3s ease-out'; } });
   panaLayers.push({halo,line});
 });
 function animatePana(){
   panaLayers.forEach(p=>{
-    if(p.halo._path){ p.halo._path.style.transition='opacity 1.2s ease-out'; p.halo._path.style.opacity='.45'; }
-    if(p.line._path){ p.line._path.style.transition='opacity 1.2s ease-out'; p.line._path.style.opacity='1'; }
+    if(p.halo._path) p.halo._path.style.transition='opacity 1.3s ease-out';
+    if(p.line._path) p.line._path.style.transition='opacity 1.3s ease-out';
+    p.halo.setStyle({opacity:.48});
+    p.line.setStyle({opacity:1});
   });
 }
 
@@ -168,24 +170,24 @@ async function runTimeline(){
 
   await sleep(1500);
 
-  // 1) Aparecen los puntos de cámaras (animados por etapas pero mismo color)
-  const stageStart=[]; let acc=0; for(let i=0;i<4;i++){ stageStart.push(acc); acc+=counts[i]; }
-  for(let i=0;i<4;i++){
-    const from=stageStart[i], to=from+counts[i];
-    const batch=Math.max(1,Math.floor(counts[i]/140));
-    for(let j=from;j<to;j+=batch){
-      const endB=Math.min(to,j+batch);
-      for(let k=j;k<endB;k++){ appear[k]=performance.now(); revealed=k+1; }
-      paint();
-      await sleep(70);
-    }
-    await sleep(500);
-  }
-  await sleep(1200);
+  // 1) Aparecen TODOS los puntos juntos (sin fases) + porticos LPR al mismo tiempo
+  const totalBatches = 140;
+  const batch = Math.max(1, Math.floor(N/totalBatches));
+  // Programar porticos para aparecer durante la misma animación (a la mitad del proceso)
+  setTimeout(showPorticos, (totalBatches/2) * 70);
 
-  // 2) Aparece la Panamericana
+  for(let j=0;j<N;j+=batch){
+    const endB=Math.min(N,j+batch);
+    for(let k=j;k<endB;k++){ appear[k]=performance.now(); revealed=k+1; }
+    paint();
+    await sleep(70);
+  }
+  showPorticos();  // garantía
+  await sleep(1500);
+
+  // 2) Aparece la Panamericana (animación similar a los puntos: fade in gradual)
   animatePana();
-  await sleep(1800);
+  await sleep(2200);
 
   // 3) Aparece el anillo 0 (azul)
   animateRingIn(r0);
@@ -194,7 +196,7 @@ async function runTimeline(){
   // 4) Aparecen los anillos 1-8 uno por uno
   for(let i=0;i<rs.length;i++){
     animateRingIn(rs[i]);
-    await sleep(700);
+    await sleep(800);
   }
 }
 setTimeout(runTimeline, 400);
