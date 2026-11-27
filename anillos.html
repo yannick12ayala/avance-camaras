@@ -88,14 +88,18 @@ const portMarkers=[];
 PORTICOS.forEach(p=>{ portMarkers.push(L.marker([p[1],p[0]],{icon:portIcon,interactive:false}).addTo(map)); });
 function showPorticos(){ document.querySelectorAll('.portSvg').forEach(el=>{ el.style.opacity='1'; }); }
 
-// Encuadre justo: SOLO el partido de Pilar (sin el anillo 0, que puede sobresalir un poco)
+// Encuadre justo: el anillo 0 completo pegado a los bordes (sin margen)
 const a0 = ANILLOS.anillo0;
 const b=L.latLngBounds([]);
 ring.forEach(c=>b.extend([c[1],c[0]]));
+// extender para incluir el anillo 0 completo
+const a0km = a0.r/1000;
+b.extend([a0.lat + a0km/111, a0.lon + a0km/(111*Math.cos(a0.lat*Math.PI/180))]);
+b.extend([a0.lat - a0km/111, a0.lon - a0km/(111*Math.cos(a0.lat*Math.PI/180))]);
 function frameMap(){
   map.invalidateSize();
-  // padding chico (10px) para que el partido llene casi toda la pantalla
-  map.setView(b.getCenter(), map.getBoundsZoom(b,false,L.point(10,10)),{animate:false});
+  // sin padding: anillo 0 toca los bordes de la pantalla
+  map.setView(b.getCenter(), map.getBoundsZoom(b,false,L.point(0,0)),{animate:false});
 }
 frameMap(); setTimeout(frameMap,300); addEventListener('resize',frameMap); addEventListener('load',frameMap);
 
