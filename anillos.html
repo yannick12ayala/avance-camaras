@@ -10,11 +10,9 @@
   #title{top:24px;left:24px;padding:14px 20px}
   #title h1{font-size:22px;font-weight:600}
   #title p{font-size:13px;color:#9fb0cc;margin-top:3px}
-  #counter{top:24px;right:24px;padding:14px 20px;text-align:right;min-width:230px}
-  #counter .num{font-size:44px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 0 20px rgba(120,180,255,.4)}
-  #counter .lbl{font-size:11px;color:#9fb0cc;letter-spacing:2px;text-transform:uppercase;margin-top:3px}
-  #counter .num2{font-size:20px;font-weight:600;color:#bcd3ff;font-variant-numeric:tabular-nums;margin-top:8px}
-  #counter .lbl2{font-size:10px;color:#8ea0bd;letter-spacing:2px;text-transform:uppercase;margin-top:1px}
+  #counter{top:24px;right:24px;padding:16px 24px;text-align:right;min-width:210px}
+  #counter .num{font-size:52px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 0 22px rgba(120,180,255,.45)}
+  #counter .lbl{font-size:12px;color:#9fb0cc;letter-spacing:2.5px;text-transform:uppercase;margin-top:5px}
   #refs{right:24px;bottom:24px;padding:16px 20px;min-width:230px}
   #refs h3{font-size:16px;font-weight:700;color:#fff;border-bottom:1px solid rgba(120,150,200,.3);padding-bottom:7px;margin-bottom:10px;font-style:italic}
   #refs .row{display:flex;align-items:center;gap:14px;padding:5px 0;font-size:14px;font-style:italic;color:#e8edf5}
@@ -37,7 +35,7 @@
 <div id="map"></div>
 <canvas id="cv"></canvas>
 <div class="hud" id="title"><h1>Partido de Pilar — Anillos de cobertura</h1><p>Cámaras · Pórticos LPR · Panamericana</p></div>
-<div class="hud" id="counter"><div class="num" id="num">0</div><div class="lbl">ubicaciones instaladas</div><div class="num2" id="num2">0</div><div class="lbl2">cámaras</div></div>
+<div class="hud" id="counter"><div class="num" id="num">0</div><div class="lbl">cámaras</div></div>
 <div class="hud" id="refs">
   <h3>Referencias</h3>
   <div class="row"><div class="ic"><div class="pana"></div></div>Panamericana</div>
@@ -56,19 +54,14 @@ const ANILLOS = {"anillo0":{"name":"Pilar (general)","lat":-34.455,"lon":-58.9,"
 const PORTICOS = [[-58.9681922476427,-34.4349770459329,1],[-58.9781601849612,-34.444314191746,2],[-58.8324413497663,-34.4997070734373,3],[-58.8908585186692,-34.4903721615953,4],[-58.9074212370082,-34.4518371549482,5],[-58.8680947398612,-34.4541132649013,6],[-58.749437868756,-34.4488358133823,7],[-58.8489815632884,-34.4110175903691,8],[-58.7769054280636,-34.4210258845373,9],[-58.7835031286247,-34.4420679844276,10],[-58.9020931043094,-34.4563278472172,11],[-58.8363830467432,-34.3913772010888,12],[-58.8291314667628,-34.4360637202031,13],[-58.8345792434343,-34.4411869771751,14],[-58.8253435453448,-34.4519193502958,15],[-58.7859006685258,-34.4755594720635,16],[-58.8082825303916,-34.4597931627502,17],[-58.8575882622739,-34.4415043858525,18],[-58.8708828651474,-34.4461831610412,19],[-58.9149020721739,-34.4659023943489,20],[-58.9192454126138,-34.4714025816275,21],[-58.9601580505975,-34.5111628043599,22],[-58.9264291963577,-34.5178460898374,23],[-58.9433304576541,-34.4599362492958,24],[-58.9176090067168,-34.4502554321565,25],[-58.747709619181,-34.4479019652235,26],[-58.7430544027055,-34.44912930737,31],[-58.8390383201458,-34.4895607024249,32],[-58.8054903903572,-34.4381293930884,33],[-58.9374917430966,-34.4551201243674,34],[-58.8967485919348,-34.4493441518399,35]];
 
 const CAM_COLOR = '#ffffff';  // BLANCO para todos los puntos
-// 5 etapas en anim_pts_years.json: Preliminar, Fase 1, Fase 3, Fase 4, Fase 5
-const CAMS=[400,820,311,590,276];
+// Total de camaras final (configurable)
+const TOTAL_CAMS = 2344;
 let pts = PTS.filter(p=>p[1]<-34.2&&p[1]>-34.7&&p[0]<-58.6&&p[0]>-59.5);
 pts.sort((a,b)=>a[2]-b[2]);
 const N = pts.length;
-const counts=[0,0,0,0,0]; pts.forEach(p=>{ const s=p[2]|0; if(s>=0 && s<5) counts[s]++; });
-const camsPrefix=new Float64Array(N); let _ca=0;
-for(let i=0;i<N;i++){
-  const s = pts[i][2]|0;
-  const cPerPt = (s>=0 && s<CAMS.length && counts[s]>0) ? (CAMS[s]/counts[s]) : 1;
-  _ca += cPerPt;
-  camsPrefix[i]=_ca;
-}
+// Contador proporcional: al final del video llega exactamente a TOTAL_CAMS
+const camsPrefix=new Float64Array(N);
+for(let i=0;i<N;i++){ camsPrefix[i] = ((i+1)/N) * TOTAL_CAMS; }
 
 const map=L.map('map',{zoomControl:false,attributionControl:false,zoomAnimation:false}).setView([-34.46,-58.90],11);
 L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19}).addTo(map);
@@ -124,8 +117,7 @@ function paint(){
     ctx.shadowBlur=0;ctx.lineWidth=.8;ctx.strokeStyle='rgba(0,0,0,.6)';ctx.stroke();
     if(age>=0 && age<600){ const k=age/600; ctx.beginPath();ctx.arc(cp.x,cp.y,3+k*12,0,7); ctx.strokeStyle=CAM_COLOR+'90'; ctx.lineWidth=1.6; ctx.stroke(); }
   }
-  document.getElementById('num').textContent=revealed.toLocaleString('es-AR');
-  document.getElementById('num2').textContent=Math.round(revealed>0?camsPrefix[revealed-1]:0).toLocaleString('es-AR');
+  document.getElementById('num').textContent=Math.round(revealed>0?camsPrefix[revealed-1]:0).toLocaleString('es-AR');
 }
 
 // Grupo SVG para los circulos animados - POR ENCIMA de las camaras (canvas en 450)
